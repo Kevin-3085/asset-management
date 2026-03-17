@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Asset Depreciation System</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Poppins',sans-serif;
+}
+
+body{
+height:100vh;
+background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+display:flex;
+flex-direction:column;
+}
+
+/* NAVBAR */
+
+nav{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:20px 80px;
+color:white;
+}
+
+.logo{
+font-size:24px;
+font-weight:600;
+}
+
+nav ul{
+display:flex;
+list-style:none;
+gap:40px;
+}
+
+nav ul li a{
+color:white;
+text-decoration:none;
+font-size:16px;
+transition:0.3s;
+}
+
+nav ul li a:hover{
+color:#00d9ff;
+}
+
+/* HERO */
+
+.hero{
+flex:1;
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+/* GLASS CARD */
+
+.card{
+background:rgba(255,255,255,0.08);
+padding:60px;
+border-radius:20px;
+backdrop-filter:blur(12px);
+box-shadow:0 20px 50px rgba(0,0,0,0.4);
+text-align:center;
+width:500px;
+animation:fadeUp 1s ease;
+}
+
+.card h1{
+color:white;
+font-size:36px;
+margin-bottom:20px;
+}
+
+.card p{
+color:#d6e2e7;
+font-size:16px;
+margin-bottom:40px;
+line-height:1.6;
+}
+
+/* BUTTONS */
+
+.buttons{
+display:flex;
+justify-content:center;
+gap:20px;
+}
+
+.btn{
+padding:14px 30px;
+border-radius:30px;
+text-decoration:none;
+font-weight:500;
+transition:0.3s;
+}
+
+.btn-primary{
+background:#00d9ff;
+color:black;
+}
+
+.btn-primary:hover{
+transform:translateY(-3px);
+box-shadow:0 10px 25px rgba(0,217,255,0.5);
+}
+
+.btn-outline{
+border:2px solid #00d9ff;
+color:white;
+}
+
+.btn-outline:hover{
+background:#00d9ff;
+color:black;
+}
+
+/* ANIMATION */
+
+@keyframes fadeUp{
+from{
+opacity:0;
+transform:translateY(40px);
+}
+to{
+opacity:1;
+transform:translateY(0);
+}
+}
+
+/* BACKGROUND GLOW */
+
+body::before{
+content:"";
+position:absolute;
+width:500px;
+height:500px;
+background:#00d9ff;
+filter:blur(200px);
+opacity:0.15;
+top:20%;
+left:10%;
+animation:floatGlow 8s infinite alternate;
+}
+
+@keyframes floatGlow{
+from{
+transform:translateY(-20px);
+}
+to{
+transform:translateY(40px);
+}
+}
+
+</style>
+</head>
+
+<body>
+
+<nav>
+<div class="logo">AssetDepreciation</div>
+
+<ul>
+<li><a href="{{ url_for('home') }}">Home</a></li>
+<li><a href="#">Features</a></li>
+<li><a href="{{ url_for('login') }}">Login</a></li>
+<li><a href="{{ url_for('register') }}">Register</a></li>
+</ul>
+</nav>
+
+<div class="hero">
+
+<div class="card">
+
+<h1>Asset Depreciation Automation System</h1>
+
+<p>
+Automate depreciation calculations, track asset values,
+and generate accurate financial reports instantly.
+</p>
+
+<div class="buttons">
+
+<a href="{{ url_for('register') }}" class="btn btn-primary">
+Get Started
+</a>
+
+<a href="{{ url_for('login') }}" class="btn btn-outline">
+Login
+</a>
+
+</div>
+
+</div>
+
+</div>
+
+</body>
+</html>

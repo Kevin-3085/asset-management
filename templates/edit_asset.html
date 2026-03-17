@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Edit Asset{% endblock %}
+{% block content %}
+
+<div class="glass-card" style="max-width:600px;">
+
+<h2 style="margin-bottom:20px;">Edit Asset</h2>
+
+<form method="post">
+
+<label>Asset Name</label>
+<input type="text" name="asset_name" value="{{ asset[2] }}" required
+style="width:100%;padding:10px;margin-bottom:15px;border-radius:8px;border:none;">
+
+<label>Purchase Cost</label>
+<input type="number" name="purchase_cost" value="{{ asset[3] }}" required
+style="width:100%;padding:10px;margin-bottom:15px;border-radius:8px;border:none;">
+
+<label>Useful Life</label>
+<input type="number" name="useful_life" value="{{ asset[5] }}" required
+style="width:100%;padding:10px;margin-bottom:15px;border-radius:8px;border:none;">
+
+<label>Method</label>
+<select name="method" required
+style="width:100%;padding:10px;margin-bottom:15px;border-radius:8px;border:none;">
+<option value="SLM" {% if asset[6]=='SLM' %}selected{% endif %}>SLM</option>
+<option value="WDV" {% if asset[6]=='WDV' %}selected{% endif %}>WDV</option>
+</select>
+
+<label>Salvage Value</label>
+<input type="number" name="salvage_value" value="{{ asset[4] }}"
+style="width:100%;padding:10px;margin-bottom:15px;border-radius:8px;border:none;">
+
+<label>Depreciation Rate</label>
+<input type="number" name="rate" value="{{ asset[7] }}"
+style="width:100%;padding:10px;margin-bottom:15px;border-radius:8px;border:none;">
+
+<button type="submit"
+style="padding:10px 25px;background:#00b7ff;border:none;border-radius:20px;color:white;">
+Update Asset
+</button>
+
+</form>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Asset System{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Segoe UI", sans-serif;
+            background: linear-gradient(135deg, #0b1f2a, #17313d, #0b1f2a);
+            color: white;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 230px;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(12px);
+            padding-top: 30px;
+            box-shadow: 5px 0 25px rgba(0, 0, 0, 0.4);
+        }
+
+        .sidebar h2 {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .sidebar a {
+            display: block;
+            padding: 14px 25px;
+            text-decoration: none;
+            color: white;
+            transition: 0.3s;
+            font-size: 14px;
+        }
+
+        .sidebar a:hover {
+            background: rgba(255, 255, 255, 0.1);
+            padding-left: 35px;
+        }
+
+        .logout {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+        }
+
+        .logout a {
+            color: #ff6b6b;
+        }
+
+        /* Main content */
+        .main-content {
+            margin-left: 230px;
+            padding: 50px;
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            width: 100%;
+            max-width: 1100px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(18px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+            animation: fadeUp 0.6s ease;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(25px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <h2>Asset Manager</h2>
+
+        <a href="/dashboard">Dashboard</a>
+        <a href="/add">Add Asset</a>
+        <a href="/view">View Assets</a>
+        <a href="/calculator">Live Calculator</a>
+        <a href="/export_csv">Export CSV</a>
+
+        <!-- Assuming role is passed or session.user exists, a proper implementation would inject it, but we'll link it directly -->
+        <a href="/categories"
+            style="border-top: 1px solid rgba(255,255,255,0.1); margin-top: 10px; padding-top: 20px;">Manage Categories
+            (Admins)</a>
+
+        <div class="logout">
+            <a href="/logout">Logout</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        {% block content %}{% endblock %}
+    </div>
+
+</body>
+
+</html>

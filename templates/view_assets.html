@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}View Assets{% endblock %}
+{% block content %}
+
+<div class="glass-card" style="max-width: 1200px;">
+
+    <h2 style="margin-bottom:20px;">Asset Directory</h2>
+
+    <!-- Search and Filter Bar -->
+    <form method="get" style="display: flex; gap: 15px; margin-bottom: 30px; align-items: flex-end; flex-wrap: wrap;">
+
+        <div style="flex: 2; min-width: 200px;">
+            <label style="font-size: 12px; margin-bottom: 5px; display: block;">Search Name</label>
+            <input type="text" name="q" value="{{ filters.q }}" placeholder="e.g. Dell Latitude..."
+                style="width:100%;padding:10px;border-radius:8px;border:none;">
+        </div>
+
+        <div style="flex: 1; min-width: 150px;">
+            <label style="font-size: 12px; margin-bottom: 5px; display: block;">Category</label>
+            <select name="cat" style="width:100%;padding:10px;border-radius:8px;border:none;">
+                <option value="">All Categories</option>
+                {% for c in categories %}
+                <option value="{{ c['id'] }}" {% if filters.cat==c['id']|string %}selected{% endif %}>{{ c['name'] }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div style="flex: 1; min-width: 150px;">
+            <label style="font-size: 12px; margin-bottom: 5px; display: block;">Status</label>
+            <select name="status" style="width:100%;padding:10px;border-radius:8px;border:none;">
+                <option value="">All Statuses</option>
+                <option value="Active" {% if filters.status=='Active' %}selected{% endif %}>Active</option>
+                <option value="Maintenance" {% if filters.status=='Maintenance' %}selected{% endif %}>Maintenance
+                </option>
+                <option value="Disposed" {% if filters.status=='Disposed' %}selected{% endif %}>Disposed</option>
+            </select>
+        </div>
+
+        <button type="submit"
+            style="padding:10px 20px;background:#00b7ff;border:none;border-radius:8px;color:white;cursor:pointer;height:38px;">Filter</button>
+        <a href="/view"
+            style="padding:10px 20px;background:rgba(255,255,255,0.2);border:none;border-radius:8px;color:white;text-decoration:none;height:38px;display:flex;align-items:center;">Clear</a>
+    </form>
+
+    {% if assets %}
+    <div style="overflow-x: auto;">
+        <table style="width:100%;border-collapse:collapse; white-space: nowrap;">
+            <thead>
+                <tr style="background:rgba(255,255,255,0.15); text-align: left;">
+                    <th style="padding:15px; border-top-left-radius: 8px; border-bottom-left-radius: 8px;">Asset Name
+                    </th>
+                    <th style="padding:15px;">Category</th>
+                    <th style="padding:15px;">Cost (₹)</th>
+                    <th style="padding:15px;">Method</th>
+                    <th style="padding:15px;">Status</th>
+                    <th
+                        style="padding:15px; text-align: center; border-top-right-radius: 8px; border-bottom-right-radius: 8px;">
+                        Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for asset in assets %}
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.1);">
+                    <td style="padding:15px; font-weight: 500;">
+                        {{ asset['asset_name'] }}<br>
+                        <small style="opacity:0.7;">Purchased: {{ asset['purchase_date'] }}</small>
+                    </td>
+                    <td style="padding:15px;">{{ asset['category_name'] or 'N/A' }}</td>
+                    <td style="padding:15px;">{{ "{:,.2f}".format(asset['purchase_cost']) }}</td>
+                    <td style="padding:15px;">{{ asset['depreciation_method'] }} ({{ asset['useful_life'] }}y)</td>
+                    <td style="padding:15px;">
+                        {% if asset['status'] == 'Active' %}
+                        <span
+                            style="background: #28a745; padding: 4px 8px; border-radius: 12px; font-size: 11px;">Active</span>
+                        {% elif asset['status'] == 'Disposed' %}
+                        <span
+                            style="background: #dc3545; padding: 4px 8px; border-radius: 12px; font-size: 11px;">Disposed</span>
+                        {% else %}
+                        <span
+                            style="background: #ffc107; color: #000; padding: 4px 8px; border-radius: 12px; font-size: 11px;">{{
+                            asset['status'] }}</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding:15px; text-align: center;">
+                        <a href="/asset/{{ asset['id'] }}"
+                            style="padding:6px 14px;background:#00b7ff;border-radius:20px;color:white;text-decoration:none;font-size:12px;margin-right:5px;">
+                            Details
+                        </a>
+
+                        {% if role == 'Admin' %}
+                        <a href="/edit/{{ asset['id'] }}"
+                            style="padding:6px 14px;background:#ffc107;color:black;border-radius:20px;text-decoration:none;font-size:12px;margin-right:5px;">
+                            Edit
+                        </a>
+                        <a href="/delete/{{ asset['id'] }}" onclick="return confirm('Permanently delete this asset?');"
+                            style="padding:6px 14px;background:#ff4d4d;border-radius:20px;color:white;text-decoration:none;font-size:12px;">
+                            Delete
+                        </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination Controls (Preserving Filters) -->
+    <div style="margin-top:25px;text-align:center;">
+        {% if page > 1 %}
+        <a href="?page={{ page-1 }}&q={{ filters.q }}&status={{ filters.status }}&cat={{ filters.cat }}"
+            style="padding:6px 14px;background:#00b7ff;color:white;border-radius:20px;text-decoration:none;margin-right:10px;">
+            Previous
+        </a>
+        {% endif %}
+
+        <span style="margin: 0 15px;">Page {{ page }} of {{ total_pages }}</span>
+
+        {% if page < total_pages %} <a
+            href="?page={{ page+1 }}&q={{ filters.q }}&status={{ filters.status }}&cat={{ filters.cat }}"
+            style="padding:6px 14px;background:#00b7ff;color:white;border-radius:20px;text-decoration:none;margin-left:10px;">
+            Next
+            </a>
+            {% endif %}
+    </div>
+
+    {% else %}
+    <div style="text-align:center; padding: 40px; background: rgba(0,0,0,0.2); border-radius: 12px;">
+        <h3 style="margin-bottom: 10px; color: #aaa;">No Assets Found</h3>
+        <p style="opacity: 0.7;">Try adjusting your filters or add a new asset.</p>
+    </div>
+    {% endif %}
+
+</div>
+
+{% endblock %}

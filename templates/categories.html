@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Manage Categories{% endblock %}
+
+{% block content %}
+<div class="glass-card" style="max-width:800px; margin: 0 auto;">
+
+    <h2 style="margin-bottom:20px;">Asset Categories</h2>
+
+    <!-- Add Category Form -->
+    <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 12px; margin-bottom: 30px;">
+        <h3 style="margin-bottom:15px; font-size: 16px;">Add New Category</h3>
+
+        <form method="post" style="display:flex; gap: 15px; align-items: flex-end;">
+            <div style="flex: 2;">
+                <label style="font-size: 12px; opacity: 0.8; margin-bottom: 5px; display: block;">Category Name</label>
+                <input type="text" name="name" required style="width:100%;padding:10px;border-radius:8px;border:none;">
+            </div>
+
+            <div style="flex: 1;">
+                <label style="font-size: 12px; opacity: 0.8; margin-bottom: 5px; display: block;">Default Life
+                    (Years)</label>
+                <input type="number" name="predicted_life" min="1" required
+                    style="width:100%;padding:10px;border-radius:8px;border:none;">
+            </div>
+
+            <button type="submit"
+                style="padding:10px 20px;background:#28a745;border:none;border-radius:8px;color:white;cursor:pointer;height: 38px;">
+                Save
+            </button>
+        </form>
+    </div>
+
+    <!-- Categories List -->
+    <table style="width:100%;border-collapse:collapse;">
+        <thead>
+            <tr style="background:rgba(255,255,255,0.15);">
+                <th style="padding:15px; text-align: left;">ID</th>
+                <th style="padding:15px; text-align: left;">Category Name</th>
+                <th style="padding:15px; text-align: left;">Predicted Life</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for cat in categories %}
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.1);">
+                <td style="padding:15px;">{{ cat['id'] }}</td>
+                <td style="padding:15px;">{{ cat['name'] }}</td>
+                <td style="padding:15px;">{{ cat['predicted_life'] }} Years</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="3" style="padding:15px; text-align:center;">No categories found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+{% endblock %}

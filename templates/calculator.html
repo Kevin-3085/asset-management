@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}Real-Time Depreciation Calculator{% endblock %}
+
+{% block content %}
+<div class="glass-card" style="max-width: 900px; margin: 0 auto;">
+
+    <h2 style="margin-bottom:20px; text-align: center;">Live Depreciation Estimator</h2>
+    <p style="text-align: center; opacity: 0.8; margin-bottom: 30px;">Instantly calculate scenarios without saving them
+        to the database.</p>
+
+    <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 30px;">
+
+        <!-- Controls Column -->
+        <div style="background: rgba(255,255,255,0.05); padding: 25px; border-radius: 12px; height: fit-content;">
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; font-size: 13px; margin-bottom: 8px;">Initial Cost (₹)</label>
+                <input type="number" id="calcCost" value="100000" oninput="calculateLive()"
+                    style="width: 100%; padding: 12px; border-radius: 8px; border: none; background: rgba(255,255,255,0.9);">
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; font-size: 13px; margin-bottom: 8px;">Salvage Value (₹)</label>
+                <input type="number" id="calcSalvage" value="10000" oninput="calculateLive()"
+                    style="width: 100%; padding: 12px; border-radius: 8px; border: none; background: rgba(255,255,255,0.9);">
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; font-size: 13px; margin-bottom: 8px;">Useful Life (Years)</label>
+                <input type="number" id="calcLife" value="5" min="1" max="50" oninput="calculateLive()"
+                    style="width: 100%; padding: 12px; border-radius: 8px; border: none; background: rgba(255,255,255,0.9);">
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; font-size: 13px; margin-bottom: 8px;">Method</label>
+                <select id="calcMethod" onchange="calculateLive()"
+                    style="width: 100%; padding: 12px; border-radius: 8px; border: none; background: rgba(255,255,255,0.9);">
+                    <option value="slm">Straight Line (SLM)</option>
+                    <option value="ddb">Double Declining Balance (DDB)</option>
+                    <option value="syd">Sum of Years Digits (SYD)</option>
+                </select>
+            </div>
+
+            <button onclick="calculateLive()"
+                style="width: 100%; padding: 12px; background: #00b7ff; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer;">
+                Recalculate
+            </button>
+        </div>
+
+        <!-- Output Column -->
+        <div>
+            <div style="height: 300px; margin-bottom: 30px;">
+                <canvas id="liveChart"></canvas>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; background: rgba(0,0,0,0.2); border-radius: 8px;">
+                    <thead>
+                        <tr style="background: rgba(255,255,255,0.1);">
+                            <th style="padding: 12px; text-align: center;">Year</th>
+                            <th style="padding: 12px; text-align: right;">Dep Expense</th>
+                            <th style="padding: 12px; text-align: right;">Accumulated</th>
+                            <th style="padding: 12px; text-align: right;">Book Value</th>
+                        </tr>
+                    </thead>
+                    <tbody id="calcTableBody">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    let liveChartInstance = null;
+
+    function formatCurrency(num) {
+        return '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function calculateLive() {
+        const cost = parseFloat(document.getElementById('calcCost').value) || 0;
+        const salvage = parseFloat(document.getElementById('calcSalvage').value) || 0;
+        const life = parseInt(document.getElementById('calcLife').value) || 1;
+        const method = document.getElementById('calcMethod').value;
+
+        let schedule = [];
+        let bookValue = cost;
+        let accumDep = 0;
+        let depreciableBase = cost - salvage;
+
+        if (cost <= 0 || life <= 0) return;
+
+        if (method === 'slm') {
+            const annualDep = depreciableBase / life;
+            for (let i = 1; i <= life; i++) {
+                let dep = annualDep;
+                if (bookValue - dep < salvage) dep = bookValue - salvage;
+                bookValue -= dep;
+                accumDep += dep;
+                schedule.push({ year: i, dep: dep, accum: accumDep, book: bookValue });
+            }
+        } else if (method === 'ddb') {
+            const rate = (1 / life) * 2;
+            for (let i = 1; i <= life; i++) {
+                let dep = bookValue * rate;
+                if (bookValue - dep < salvage) dep = bookValue - salvage;
+                bookValue -= dep;
+                accumDep += dep;
+                schedule.push({ year: i, dep: dep, accum: accumDep, book: bookValue });
+            }
+        } else if (method === 'syd') {
+            const sumd = (life * (life + 1)) / 2;
+            for (let i = 1; i <= life; i++) {
+                const rem = life - i + 1;
+                let dep = depreciableBase * (rem / sumd);
+                if (bookValue - dep < salvage) dep = bookValue - salvage;
+                bookValue -= dep;
+                accumDep += dep;
+                schedule.push({ year: i, dep: dep, accum: accumDep, book: bookValue });
+            }
+        }
+
+        updateUI(schedule);
+    }
+
+    function updateUI(schedule) {
+        const tbody = document.getElementById('calcTableBody');
+        tbody.innerHTML = '';
+
+        const labels = [];
+        const bookData = [];
+        const depData = [];
+
+        schedule.forEach(row => {
+            labels.push('Year ' + row.year);
+            bookData.push(row.book);
+            depData.push(row.dep);
+
+            const tr = document.createElement('tr');
+            tr.style.borderBottom = '1px solid rgba(255,255,255,0.05)';
+            tr.innerHTML = `
+                <td style="padding: 12px; text-align: center;">${row.year}</td>
+                <td style="padding: 12px; text-align: right; color: #ff6b6b;">${formatCurrency(row.dep)}</td>
+                <td style="padding: 12px; text-align: right;">${formatCurrency(row.accum)}</td>
+                <td style="padding: 12px; text-align: right; color: #4ecdc4; font-weight: bold;">${formatCurrency(row.book)}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        if (liveChartInstance) {
+            liveChartInstance.destroy();
+        }
+
+        liveChartInstance = new Chart(document.getElementById('liveChart'), {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        type: 'line',
+                        label: 'Net Book Value',
+                        data: bookData,
+                        borderColor: '#4ecdc4',
+                        backgroundColor: 'transparent',
+                        tension: 0.3,
+                        yAxisID: 'y'
+                    },
+                    {
+                        type: 'bar',
+                        label: 'Depreciation Expense',
+                        data: depData,
+                        backgroundColor: '#ff6b6b',
+                        borderRadius: 4,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: 'white' } }
+                },
+                scales: {
+                    x: { ticks: { color: 'white' } },
+                    y: {
+                        type: 'linear', display: true, position: 'left',
+                        ticks: { color: '#4ecdc4' }, grid: { color: 'rgba(255,255,255,0.1)' }
+                    },
+                    y1: {
+                        type: 'linear', display: true, position: 'right',
+                        ticks: { color: '#ff6b6b' }, grid: { drawOnChartArea: false }
+                    }
+                }
+            }
+        });
+    }
+
+    // Init
+    document.addEventListener('DOMContentLoaded', calculateLive);
+</script>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Add Asset{% endblock %}
+
+{% block content %}
+
+<div class="glass-card" style="max-width:700px;">
+
+    <h2 style="margin-bottom:30px;">Add Asset</h2>
+
+    {% if success %}
+    <p style="color:#4dff88;margin-bottom:20px;font-weight:600;">
+        ✔ Asset Added Successfully
+    </p>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data">
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+            <!-- Asset Name -->
+            <div>
+                <label>Asset Name</label>
+                <input type="text" name="asset_name" id="asset_name" onkeyup="fetchPrediction()" required
+                    style="width:100%;padding:10px;border-radius:8px;border:none;">
+            </div>
+
+            <!-- Category -->
+            <div>
+                <label>Category</label>
+                <select name="category_id" id="category_id" onchange="fetchPrediction()"
+                    style="width:100%;padding:10px;border-radius:8px;border:none;">
+                    <option value="">Select Category</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat['id'] }}">{{ cat['name'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Purchase Date -->
+            <div>
+                <label>Purchase Date</label>
+                <input type="date" name="purchase_date" required
+                    style="width:100%;padding:10px;border-radius:8px;border:none;">
+            </div>
+
+            <!-- Purchase Cost -->
+            <div>
+                <label>Purchase Cost (₹)</label>
+                <input type="number" step="0.01" name="purchase_cost" required
+                    style="width:100%;padding:10px;border-radius:8px;border:none;">
+            </div>
+
+            <!-- Useful Life -->
+            <div>
+                <label>Useful Life (Years) <span id="lifeHint"
+                        style="font-size:12px;color:#4ecdc4;margin-left:5px;"></span></label>
+                <input type="number" name="useful_life" id="useful_life" required
+                    style="width:100%;padding:10px;border-radius:8px;border:none;">
+            </div>
+
+            <!-- Method -->
+            <div>
+                <label>Depreciation Method</label>
+                <select name="method" id="method" onchange="toggleFields()" required
+                    style="width:100%;padding:10px;border-radius:8px;border:none;">
+                    <option value="">Select Method</option>
+                    <option value="SLM">Straight Line Method (SLM)</option>
+                    <option value="WDV">Declining Balance / WDV</option>
+                    <option value="DDB">Double Declining Balance (DDB)</option>
+                    <option value="SYD">Sum of Years Digits (SYD)</option>
+                    <option value="Units of Production">Units of Production</option>
+                </select>
+            </div>
+
+            <!-- Document Upload -->
+            <div style="grid-column: span 2;">
+                <label>Upload Document/Image/Invoice (Optional)</label>
+                <input type="file" name="document"
+                    style="width:100%;padding:10px;border-radius:8px;border:none;background:rgba(255,255,255,0.1);">
+            </div>
+
+        </div>
+
+        <!-- SLM/SYD Salvage Box -->
+        <div id="slmBox" style="margin-top:20px;display:none;">
+            <label>Salvage Value (₹)</label>
+            <input type="number" step="0.01" name="salvage_value"
+                style="width:100%;padding:10px;border-radius:8px;border:none;">
+        </div>
+
+        <!-- WDV Rate Box -->
+        <div id="wdvBox" style="margin-top:20px;display:none;">
+            <label>Depreciation Rate (%) - Leave empty to auto-calculate</label>
+            <input type="number" step="0.01" name="rate" id="rate"
+                style="width:100%;padding:10px;border-radius:8px;border:none;">
+        </div>
+
+        <button type="submit" style="margin-top:30px;padding:12px 25px;border:none;
+                       border-radius:30px;background:#00b7ff;
+                       font-weight:bold;cursor:pointer;">
+            Add Asset
+        </button>
+
+    </form>
+
+</div>
+
+<script>
+    function toggleFields() {
+        const method = document.getElementById("method").value;
+        const slm = document.getElementById("slmBox");
+        const wdv = document.getElementById("wdvBox");
+
+        slm.style.display = (method === "SLM" || method === "SYD" || method === "WDV" || method === "DDB" || method === "Units of Production") ? "block" : "none";
+        wdv.style.display = method === "WDV" ? "block" : "none";
+    }
+
+    let timeout = null;
+    function fetchPrediction() {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => {
+            const name = document.getElementById("asset_name").value;
+            const catId = document.getElementById("category_id").value;
+
+            if (name.length > 2 || catId) {
+                fetch(`/api/predict_life?name=${encodeURIComponent(name)}&cat_id=${catId}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.predicted_life) {
+                            document.getElementById("lifeHint").innerText = `(AI Suggests: ${data.predicted_life} Years)`;
+                            if (!document.getElementById("useful_life").value) {
+                                document.getElementById("useful_life").value = data.predicted_life;
+                            }
+                        }
+                    });
+            }
+        }, 600);
+    }
+</script>
+
+{% endblock %}

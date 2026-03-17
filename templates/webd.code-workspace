@@ -1,0 +1,16 @@
+{
+	"folders": [
+		{
+			"path": "../../../../Downloads/webd"
+		},
+		{
+			"path": "../../../../Downloads/webd/css"
+		},
+		{
+			"path": "../../../../Downloads/hyprdevs"
+		}
+	],
+	"settings": {
+		"liveServer.settings.multiRootWorkspaceName": "hyprdevs"
+	}
+}

@@ -1,0 +1,94 @@
+/* ===== PAGE BACKGROUND ===== */
+body {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0b1f2a, #17313d, #0b1f2a);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #fff;
+}
+
+/* ===== GLASS CONTAINER ===== */
+.glass-container {
+  width: 85%;
+  max-width: 1100px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px);
+  border-radius: 24px;
+  padding: 40px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+  animation: fadeUp 0.8s ease;
+}
+
+/* ===== TITLE ===== */
+.glass-container h2 {
+  text-align: center;
+  margin-bottom: 25px;
+  font-size: 26px;
+  letter-spacing: 1px;
+}
+
+/* ===== TABLE DESIGN ===== */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+}
+
+thead {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+th, td {
+  padding: 14px 12px;
+  text-align: center;
+}
+
+tbody tr {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ===== BUTTONS ===== */
+.btn {
+  padding: 10px 18px;
+  border-radius: 30px;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+  text-decoration: none;
+  transition: 0.3s;
+}
+
+.btn-report {
+  background: #00b7ff;
+  color: #000;
+}
+
+.btn-report:hover {
+  background: #00a0dd;
+}
+
+.btn-back {
+  display: inline-block;
+  margin-top: 30px;
+  background: #2ee58f;
+  color: #000;
+}
+
+/* ===== ANIMATION ===== */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+

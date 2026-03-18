@@ -41,6 +41,13 @@
             style="padding:10px 20px;background:#00b7ff;border:none;border-radius:8px;color:white;cursor:pointer;height:38px;">Filter</button>
         <a href="/view"
             style="padding:10px 20px;background:rgba(255,255,255,0.2);border:none;border-radius:8px;color:white;text-decoration:none;height:38px;display:flex;align-items:center;">Clear</a>
+        
+        {% if role == 'Admin' %}
+        <button type="button" onclick="document.getElementById('csvModal').style.display='flex'"
+            style="padding:10px 20px;background:#28a745;border:none;border-radius:8px;color:white;cursor:pointer;height:38px;margin-left:auto;">
+            <i class="fas fa-file-csv"></i> Bulk Import CSV
+        </button>
+        {% endif %}
     </form>
 
     {% if assets %}
@@ -50,7 +57,8 @@
                 <tr style="background:rgba(255,255,255,0.15); text-align: left;">
                     <th style="padding:15px; border-top-left-radius: 8px; border-bottom-left-radius: 8px;">Asset Name
                     </th>
-                    <th style="padding:15px;">Category</th>
+                    <th style="padding:15px;">Category / Dept</th>
+                    <th style="padding:15px;">Location</th>
                     <th style="padding:15px;">Cost (₹)</th>
                     <th style="padding:15px;">Method</th>
                     <th style="padding:15px;">Status</th>
@@ -66,7 +74,11 @@
                         {{ asset['asset_name'] }}<br>
                         <small style="opacity:0.7;">Purchased: {{ asset['purchase_date'] }}</small>
                     </td>
-                    <td style="padding:15px;">{{ asset['category_name'] or 'N/A' }}</td>
+                    <td style="padding:15px;">
+                        {{ asset['category_name'] or 'N/A' }}<br>
+                        <small style="opacity:0.7; color:#4ecdc4;"><i class="fas fa-building"></i> {{ asset['department_name'] or 'General' }}</small>
+                    </td>
+                    <td style="padding:15px;"><i class="fas fa-map-marker-alt" style="color:#ff6b6b;"></i> {{ asset['location_name'] or 'Unknown' }}</td>
                     <td style="padding:15px;">{{ "{:,.2f}".format(asset['purchase_cost']) }}</td>
                     <td style="padding:15px;">{{ asset['depreciation_method'] }} ({{ asset['useful_life'] }}y)</td>
                     <td style="padding:15px;">
@@ -131,6 +143,21 @@
     </div>
     {% endif %}
 
+</div>
+
+<!-- CSV Modal -->
+<div id="csvModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:999; justify-content:center; align-items:center;">
+    <div style="background:#222; padding:30px; border-radius:12px; max-width:500px; width:100%;">
+        <h3><i class="fas fa-file-csv text-success"></i> Import Assets via CSV</h3>
+        <p style="opacity:0.8; font-size:14px; margin-bottom:20px;">Upload a .csv file. Required columns: <b>Asset Name, Purchase Cost, Purchase Date, Useful Life, Depreciation Method, Category ID</b>.</p>
+        <form action="/import_csv" method="POST" enctype="multipart/form-data">
+            <input type="file" name="csv_file" accept=".csv" required style="margin-bottom:20px; width:100%; padding:10px; background:rgba(255,255,255,0.1); border-radius:8px;">
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" onclick="document.getElementById('csvModal').style.display='none'" style="padding:8px 15px; background:transparent; border:1px solid #777; color:#fff; border-radius:6px; cursor:pointer;">Cancel</button>
+                <button type="submit" style="padding:8px 15px; background:#28a745; border:none; color:white; border-radius:6px; cursor:pointer;">Upload & Import</button>
+            </div>
+        </form>
+    </div>
 </div>
 
 {% endblock %}

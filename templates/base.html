@@ -101,13 +101,17 @@
         <a href="/dashboard">Dashboard</a>
         <a href="/add">Add Asset</a>
         <a href="/view">View Assets</a>
+        <a href="/scan" style="color: #4ecdc4; font-weight: bold;">📷 Scan QR Tracker</a>
         <a href="/calculator">Live Calculator</a>
         <a href="/export_csv">Export CSV</a>
 
-        <!-- Assuming role is passed or session.user exists, a proper implementation would inject it, but we'll link it directly -->
-        <a href="/categories"
-            style="border-top: 1px solid rgba(255,255,255,0.1); margin-top: 10px; padding-top: 20px;">Manage Categories
-            (Admins)</a>
+        {% if user_role in ['Admin', 'Manager'] %}
+        <div style="margin-top: 30px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.1);">
+            <p style="color: #ffc107; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; padding-left: 25px; opacity: 0.8;">Admin Controls</p>
+            <a href="/users" style="color: #ffc107; padding: 10px 25px;">👥 Manage Users</a>
+            <a href="/categories" style="color: #ffc107; padding: 10px 25px;">📂 Manage Categories</a>
+        </div>
+        {% endif %}
 
         <div class="logout">
             <a href="/logout">Logout</a>

@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.db
+*.sqlite3
+*.pyc
+*.pkl
+*.pdf
+.env
+static/uploads/
+static/qrcodes/
+.vscode/

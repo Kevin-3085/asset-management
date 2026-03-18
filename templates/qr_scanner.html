@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Scan Asset QR Code{% endblock %}
+
+{% block content %}
+<div class="glass-card" style="max-width: 600px; margin: 0 auto; text-align: center;">
+    <h2 style="margin-bottom: 20px;">Scan Asset QR Code</h2>
+    <p style="opacity: 0.8; margin-bottom: 30px;">Hold up the physical QR code sticker to your camera. If prompted, please allow camera permissions in your browser.</p>
+    
+    <div id="reader" style="width: 100%; border-radius: 8px; overflow: hidden; border: 2px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.3);"></div>
+    
+    <div id="scan-result" style="margin-top: 20px; font-weight: bold; color: #4ecdc4; display: none; padding: 15px; background: rgba(78,205,196,0.1); border-radius: 8px;">
+        Asset found! Redirecting...
+    </div>
+</div>
+
+<!-- html5-qrcode library installed via CDN -->
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<script>
+    function onScanSuccess(decodedText, decodedResult) {
+        console.log(`Scan result: ${decodedText}`);
+        
+        // Stop scanning proactively
+        html5QrcodeScanner.clear();
+        
+        document.getElementById('scan-result').style.display = 'block';
+        
+        // If the QR code is a URL (which our generate_qr generates), redirect there
+        if (decodedText.startsWith('http')) {
+            window.location.href = decodedText;
+        } else if (decodedText.includes('/asset/')) {
+            window.location.href = decodedText;
+        } else {
+            alert("Unrecognized Asset QR Code formatting. Content: " + decodedText);
+            window.location.reload();
+        }
+    }
+
+    function onScanFailure(error) {
+        // Continuous scan failure happens when no QR code is in frame. Ignore silently.
+    }
+
+    let html5QrcodeScanner = new Html5QrcodeScanner(
+        "reader",
+        { fps: 10, qrbox: {width: 250, height: 250} },
+        /* verbose= */ false);
+    html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+</script>
+<style>
+/* Clean up the default library styles to match our dark theme */
+#reader button {
+    background-color: #00b7ff !important;
+    color: white !important;
+    border: none !important;
+    padding: 8px 15px !important;
+    border-radius: 6px !important;
+    cursor: pointer !important;
+    margin: 10px !important;
+}
+#reader video {
+    border-radius: 8px;
+}
+#reader_dashboard {
+    color: white;
+}
+#reader a {
+    color: #4ecdc4;
+}
+</style>
+{% endblock %}

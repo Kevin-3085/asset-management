@@ -51,6 +51,33 @@
 
     </div>
 
+    <!-- Upcoming Maintenance Alerts -->
+    {% if upcoming_maintenance %}
+    <div style="background: rgba(255, 193, 7, 0.1); border: 1px solid rgba(255, 193, 7, 0.3); border-radius: 18px; padding: 25px; margin-bottom: 40px;">
+        <h3 style="color: #ffc107; margin-bottom: 15px; font-size: 18px;">⚠️ Upcoming Preventive Maintenance</h3>
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.1); text-align: left; opacity: 0.7; font-size: 14px;">
+                    <th style="padding-bottom: 10px;">Asset Name</th>
+                    <th style="padding-bottom: 10px;">Scheduled Date</th>
+                    <th style="padding-bottom: 10px;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for um in upcoming_maintenance %}
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                    <td style="padding: 12px 0; font-weight: bold;">{{ um['asset_name'] }}</td>
+                    <td style="padding: 12px 0;">{{ um['next_maintenance_date'] }}</td>
+                    <td style="padding: 12px 0;">
+                        <a href="/asset/{{ um['id'] }}" style="color: #4ecdc4; text-decoration: none; font-size: 14px; font-weight: bold;">View Asset</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
     <!-- Charts Section -->
     <div style="display:grid;grid-template-columns:2fr 1fr;gap:30px; margin-bottom: 30px;">
 

@@ -48,6 +48,8 @@
         <button class="tab-btn" onclick="showTab('documents')"
             style="background: none; border: none; color: white; padding: 10px 20px; cursor: pointer; opacity: 0.7;">Documents
             & Media</button>
+        <button class="tab-btn" onclick="showTab('assignments')"
+            style="background: none; border: none; color: white; padding: 10px 20px; cursor: pointer; opacity: 0.7; color: #4ecdc4;">Assignments</button>
         {% if role == 'Admin' %}
         <button class="tab-btn" onclick="showTab('disposal')"
             style="background: none; border: none; color: white; padding: 10px 20px; cursor: pointer; opacity: 0.7; color: #ff4d4d;">Disposal</button>
@@ -107,31 +109,42 @@
 
         {% if role == 'Admin' %}
         <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-            <h4 style="margin: 0 0 15px 0;">Log New Service</h4>
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 15px;">
+                <h4 style="margin: 0;">Log New Service</h4>
+                {% if asset.get('next_maintenance_date') %}
+                <span style="background: rgba(255,193,7,0.2); color: #ffc107; padding: 5px 10px; border-radius: 4px; font-size: 12px; font-weight: bold;">
+                    Scheduled: {{ asset['next_maintenance_date'] }}
+                </span>
+                {% endif %}
+            </div>
             <form action="/maintenance/{{ asset['id'] }}" method="post"
                 style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
                 <div style="flex: 1; min-width: 150px;">
                     <label style="font-size: 12px; display: block; margin-bottom: 5px;">Date</label>
                     <input type="date" name="service_date" required value="{{ range(1, 2) | random | string }}"
-                        style="width: 100%; padding: 10px; border-radius: 6px; border: none;">
+                        style="width: 100%; padding: 10px; border-radius: 6px; border: none; background: rgba(0,0,0,0.2); color: white;">
+                </div>
+                <div style="flex: 1; min-width: 150px;">
+                    <label style="font-size: 12px; display: block; margin-bottom: 5px;">Next Maintenance (Optional)</label>
+                    <input type="date" name="next_maintenance_date" 
+                        style="width: 100%; padding: 10px; border-radius: 6px; border: none; background: rgba(0,0,0,0.2); color: white;">
                 </div>
                 <div style="flex: 1; min-width: 150px;">
                     <label style="font-size: 12px; display: block; margin-bottom: 5px;">Cost (₹)</label>
                     <input type="number" step="0.01" name="cost" required
-                        style="width: 100%; padding: 10px; border-radius: 6px; border: none;">
+                        style="width: 100%; padding: 10px; border-radius: 6px; border: none; background: rgba(0,0,0,0.2); color: white;">
                 </div>
                 <div style="flex: 2; min-width: 250px;">
                     <label style="font-size: 12px; display: block; margin-bottom: 5px;">Description</label>
                     <input type="text" name="description" required placeholder="e.g. HDD Replacement..."
-                        style="width: 100%; padding: 10px; border-radius: 6px; border: none;">
+                        style="width: 100%; padding: 10px; border-radius: 6px; border: none; background: rgba(0,0,0,0.2); color: white;">
                 </div>
-                <div style="display: flex; align-items: center; gap: 5px; margin-bottom: 10px;">
-                    <input type="checkbox" name="set_status_maintenance" id="set_status">
-                    <label for="set_status" style="font-size: 12px;">Set status to Maintenance</label>
+                <div style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 5px;">
+                    <label style="font-size: 12px; display: flex; align-items: center; gap: 5px;"><input type="checkbox" name="set_status_maintenance" id="set_status"> Set status to Maintenance</label>
+                    <button type="submit"
+                        style="padding:10px 20px;background:#28a745;border:none;border-radius:6px;color:white;cursor:pointer;">Save
+                        Log</button>
                 </div>
-                <button type="submit"
-                    style="padding:10px 20px;background:#28a745;border:none;border-radius:6px;color:white;cursor:pointer;">Save
-                    Log</button>
             </form>
         </div>
         {% endif %}
@@ -189,7 +202,80 @@
         </div>
     </div>
 
-    <!-- 4. Disposal Tab (Admin Only) -->
+    <!-- 4. Assignments Tab -->
+    <div id="tab-assignments" class="tab-content" style="display: none;">
+        <h3 style="margin-bottom: 20px;">Assignment History</h3>
+
+        {% if role == 'Admin' or role == 'Manager' %}
+            {% if asset['status'] == 'Checked Out' %}
+            <div style="background: rgba(255,193,7,0.1); padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 1px solid rgba(255,193,7,0.3);">
+                <h4 style="margin: 0 0 15px 0; color: #ffc107;">Check In Asset</h4>
+                <form action="/checkin/{{ asset['id'] }}" method="post" style="display: flex; gap: 15px; align-items: flex-end;">
+                    <div style="flex: 2;">
+                        <label style="font-size: 12px; display: block; margin-bottom: 5px;">Check-In Notes</label>
+                        <input type="text" name="checkin_notes" placeholder="Condition upon return..." style="width: 100%; padding: 10px; border-radius: 6px; border: none;">
+                    </div>
+                    <button type="submit" style="padding:10px 20px;background:#ffc107;border:none;border-radius:6px;color:black;font-weight:bold;cursor:pointer;">Confirm Check-In</button>
+                </form>
+            </div>
+            {% elif asset['status'] == 'Active' %}
+            <div style="background: rgba(78,205,196,0.1); padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 1px solid rgba(78,205,196,0.3);">
+                <h4 style="margin: 0 0 15px 0; color: #4ecdc4;">Check Out Asset</h4>
+                <form action="/checkout/{{ asset['id'] }}" method="post" style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 150px;">
+                        <label style="font-size: 12px; display: block; margin-bottom: 5px;">Assign To</label>
+                        <select name="assignee_id" required style="width: 100%; padding: 10px; border-radius: 6px; border: none; background: rgba(0,0,0,0.2); color: white;">
+                            <option value="">-- Select User --</option>
+                            {% for u in all_users %}
+                            <option value="{{ u['id'] }}">{{ u['username'] }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div style="flex: 1; min-width: 150px;">
+                        <label style="font-size: 12px; display: block; margin-bottom: 5px;">Expected Return</label>
+                        <input type="date" name="expected_return_date" style="width: 100%; padding: 10px; border-radius: 6px; border: none; background: rgba(0,0,0,0.2); color: white;">
+                    </div>
+                    <div style="flex: 2; min-width: 200px;">
+                        <label style="font-size: 12px; display: block; margin-bottom: 5px;">Notes</label>
+                        <input type="text" name="notes" placeholder="Reason for checkout..." style="width: 100%; padding: 10px; border-radius: 6px; border: none; background: rgba(0,0,0,0.2); color: white;">
+                    </div>
+                    <button type="submit" style="padding:10px 20px;background:#4ecdc4;border:none;border-radius:6px;color:black;font-weight:bold;cursor:pointer;">Check Out</button>
+                </form>
+            </div>
+            {% endif %}
+        {% endif %}
+
+        {% if assignments %}
+        <table style="width:100%; border-collapse:collapse; background: rgba(0,0,0,0.2); border-radius: 8px; overflow: hidden;">
+            <thead>
+                <tr style="background:rgba(255,255,255,0.1);">
+                    <th style="padding:15px; text-align: left;">Assigned To</th>
+                    <th style="padding:15px; text-align: left;">Check Out</th>
+                    <th style="padding:15px; text-align: left;">Expected Return</th>
+                    <th style="padding:15px; text-align: left;">Check In</th>
+                    <th style="padding:15px; text-align: left;">Status</th>
+                    <th style="padding:15px; text-align: left;">Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for aa in assignments %}
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                    <td style="padding:15px;">{{ aa['assignee_name'] }}</td>
+                    <td style="padding:15px; opacity: 0.8;">{{ aa['checkout_date'] }}</td>
+                    <td style="padding:15px; opacity: 0.8;">{{ aa['expected_return_date'] or 'N/A' }}</td>
+                    <td style="padding:15px; opacity: 0.8;">{{ aa['checkin_date'] or '-' }}</td>
+                    <td style="padding:15px; font-weight:bold; color: {% if aa['status'] == 'Checked Out' %}#ffc107{% else %}#4ecdc4{% endif %};">{{ aa['status'] }}</td>
+                    <td style="padding:15px; opacity: 0.8; font-size: 13px;">{{ aa['notes'] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="opacity: 0.6; text-align: center; padding: 20px;">Asset has never been checked out.</p>
+        {% endif %}
+    </div>
+
+    <!-- 5. Disposal Tab (Admin Only) -->
     {% if role == 'Admin' %}
     <div id="tab-disposal" class="tab-content" style="display: none;">
         <h3 style="margin-bottom: 10px; color: #ff4d4d;">Asset Disposal</h3>

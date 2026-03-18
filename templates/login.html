@@ -1,173 +1,256 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asset System - Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #030712;
+            --primary: #0ea5e9;
+            --primary-hover: #0284c7;
+            --accent-1: #3b82f6;
+            --accent-2: #8b5cf6;
+            --accent-3: #10b981;
+            --card-bg: rgba(17, 24, 39, 0.7);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
 
-<meta charset="UTF-8">
-<title>Login</title>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
 
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+        body {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow: hidden;
+            position: relative;
+        }
 
-<style>
+        /* Dynamic Animated Background Shapes */
+        .shape {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(90px);
+            z-index: 0;
+            opacity: 0.5;
+            animation: float 20s infinite alternate cubic-bezier(0.4, 0, 0.2, 1);
+        }
 
-*{
-margin:0;
-padding:0;
-box-sizing:border-box;
-font-family:'Poppins',sans-serif;
-}
+        .shape-1 {
+            background: var(--accent-1);
+            width: 400px;
+            height: 400px;
+            top: -10%;
+            left: -10%;
+            animation-delay: 0s;
+        }
 
-body{
-height:100vh;
-display:flex;
-justify-content:center;
-align-items:center;
-background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
-overflow:hidden;
-}
+        .shape-2 {
+            background: var(--accent-2);
+            width: 500px;
+            height: 500px;
+            bottom: -20%;
+            right: -10%;
+            animation-delay: -5s;
+        }
 
-/* FLOATING LIGHT */
+        .shape-3 {
+            background: var(--primary);
+            width: 300px;
+            height: 300px;
+            bottom: 30%;
+            left: 20%;
+            animation-delay: -10s;
+        }
 
-body::before{
-content:"";
-position:absolute;
-width:500px;
-height:500px;
-background:#00d9ff;
-opacity:0.15;
-filter:blur(140px);
-top:30%;
-left:20%;
-animation:floatGlow 8s infinite alternate;
-}
+        .shape-4 {
+            background: var(--accent-3);
+            width: 400px;
+            height: 400px;
+            top: 10%;
+            right: 20%;
+            animation-delay: -15s;
+        }
 
-@keyframes floatGlow{
-from{transform:translateY(-20px);}
-to{transform:translateY(40px);}
-}
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); opacity: 0.4; }
+            50% { transform: translate(50px, 100px) scale(1.1); opacity: 0.6; }
+            100% { transform: translate(-50px, -50px) scale(0.9); opacity: 0.3; }
+        }
 
-/* CARD */
+        /* Glassmorphism Container */
+        .container {
+            position: relative;
+            z-index: 10;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 50px;
+            border-radius: 24px;
+            width: 420px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
 
-.container{
-background:rgba(255,255,255,0.08);
-backdrop-filter:blur(15px);
-padding:50px;
-border-radius:20px;
-width:420px;
-box-shadow:0 20px 50px rgba(0,0,0,0.4);
-text-align:center;
-animation:fadeUp 0.8s ease;
-}
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
 
-@keyframes fadeUp{
-from{
-opacity:0;
-transform:translateY(40px);
-}
-to{
-opacity:1;
-transform:translateY(0);
-}
-}
+        .header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
 
-h2{
-margin-bottom:30px;
-color:white;
-}
+        .header h2 {
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(to right, #fff, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
 
-/* INPUTS */
+        .header p {
+            color: var(--text-muted);
+            font-size: 15px;
+        }
 
-input{
-width:100%;
-padding:14px;
-margin-bottom:20px;
-border:none;
-border-radius:10px;
-background:#f1f1f1;
-font-size:15px;
-transition:0.3s;
-}
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
 
-input:focus{
-outline:none;
-background:white;
-box-shadow:0 0 10px rgba(0,217,255,0.6);
-}
+        .form-group input {
+            width: 100%;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: white;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
 
-/* BUTTON */
+        .form-group input::placeholder {
+            color: #64748b;
+        }
 
-button{
-width:100%;
-padding:14px;
-border:none;
-border-radius:30px;
-font-size:16px;
-font-weight:500;
-color:white;
-background:linear-gradient(90deg,#00d9ff,#00b7ff);
-cursor:pointer;
-transition:0.3s;
-}
+        .form-group input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.15);
+        }
 
-button:hover{
-transform:translateY(-3px);
-box-shadow:0 10px 25px rgba(0,217,255,0.5);
-}
+        button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--primary), var(--accent-1));
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+            box-shadow: 0 4px 14px 0 rgba(14, 165, 233, 0.39);
+        }
 
-/* REGISTER LINK */
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(14, 165, 233, 0.5);
+        }
 
-.register{
-margin-top:20px;
-font-size:14px;
-color:#d6e2e7;
-}
+        button:active {
+            transform: translateY(0);
+        }
 
-.register a{
-color:#00d9ff;
-text-decoration:none;
-font-weight:600;
-}
+        .footer {
+            margin-top: 25px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
 
-.register a:hover{
-text-decoration:underline;
-}
+        .footer a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.3s ease;
+        }
 
-/* ERROR MESSAGE */
+        .footer a:hover {
+            color: #38bdf8;
+            text-decoration: underline;
+        }
 
-.error{
-color:#ff6b6b;
-margin-bottom:15px;
-font-size:14px;
-}
-
-</style>
+        .error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+    </style>
 </head>
-
 <body>
 
-<div class="container">
+    <!-- Animated Background Shapes -->
+    <div class="shape shape-1"></div>
+    <div class="shape shape-2"></div>
+    <div class="shape shape-3"></div>
+    <div class="shape shape-4"></div>
 
-<h2>Login</h2>
+    <div class="container">
+        <div class="header">
+            <h2>Welcome Back</h2>
+            <p>Enter your credentials to access the system</p>
+        </div>
 
-{% if error %}
-<p class="error">{{ error }}</p>
-{% endif %}
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
 
-<form method="POST">
+        <form method="POST">
+            <div class="form-group">
+                <input type="text" name="username" placeholder="Username" required autocomplete="off">
+            </div>
+            <div class="form-group">
+                <input type="password" name="password" placeholder="Password" required>
+            </div>
+            <div style="text-align: right; margin-top: -10px; margin-bottom: 20px;">
+                <a href="{{ url_for('forgot_password') }}" style="color: var(--primary); font-size: 14px; text-decoration: none; font-weight: 500;">Forgot Password?</a>
+            </div>
+            <button type="submit">Sign In</button>
+        </form>
 
-<input type="text" name="username" placeholder="Username" required>
-
-<input type="password" name="password" placeholder="Password" required>
-
-<button type="submit">Login</button>
-
-</form>
-
-<div class="register">
-Don't have an account? 
-<a href="{{ url_for('register') }}">Register</a>
-</div>
-
-</div>
+        <div class="footer">
+            Don't have an account? <a href="{{ url_for('register') }}">Create one</a>
+        </div>
+    </div>
 
 </body>
 </html>

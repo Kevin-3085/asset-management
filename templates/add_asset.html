@@ -37,6 +37,28 @@
                 </select>
             </div>
 
+            <!-- Department -->
+            <div>
+                <label>Department</label>
+                <select name="department_id" id="department_id" style="width:100%;padding:10px;border-radius:8px;border:none;">
+                    <option value="">Select Department</option>
+                    {% for dep in departments %}
+                    <option value="{{ dep['id'] }}">{{ dep['name'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Location -->
+            <div>
+                <label>Location</label>
+                <select name="location_id" id="location_id" style="width:100%;padding:10px;border-radius:8px;border:none;">
+                    <option value="">Select Location</option>
+                    {% for loc in locations %}
+                    <option value="{{ loc['id'] }}">{{ loc['name'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
             <!-- Purchase Date -->
             <div>
                 <label>Purchase Date</label>
@@ -70,6 +92,15 @@
                     <option value="DDB">Double Declining Balance (DDB)</option>
                     <option value="SYD">Sum of Years Digits (SYD)</option>
                     <option value="Units of Production">Units of Production</option>
+                </select>
+            </div>
+
+            <!-- Tax Method -->
+            <div>
+                <label>Tax Depreciation Method</label>
+                <select name="tax_method" id="tax_method" style="width:100%;padding:10px;border-radius:8px;border:none;">
+                    <option value="None">None (Standard only)</option>
+                    <option value="MACRS">MACRS (US Tax)</option>
                 </select>
             </div>
 

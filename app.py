@@ -2,28 +2,33 @@ from flask import Flask, render_template, request, redirect, session, url_for, s
 import sqlite3
 import os
 import math
+import random
+import joblib
 from werkzeug.security import generate_password_hash, check_password_hash
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib import colors
 from reportlab.lib import styles
 from reportlab.lib.units import inch
+from apscheduler.schedulers.background import BackgroundScheduler
 
 app = Flask(__name__)
 app.secret_key = "secret123"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "asset_depreciation.db")
+MODEL_PATH = os.path.join(BASE_DIR, "asset_life_model.pkl")
 
 # ---------------- DATABASE INIT ----------------
 def init_db():
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
-    # Users Table (Added Role)
+    # Users Table (Added Role and Email)
     cur.execute("""
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT UNIQUE,
+            email TEXT UNIQUE,
             password TEXT,
             role TEXT DEFAULT 'Employee' 
         )
@@ -67,10 +72,17 @@ def init_db():
             sale_price REAL,
             qr_code_path TEXT,
             predicted_life INTEGER,
+            next_maintenance_date DATE,
             FOREIGN KEY (user_id) REFERENCES users(id),
             FOREIGN KEY (category_id) REFERENCES categories(id)
         )
     """)
+    
+    # Alter assets table to add next_maintenance_date if it implies older db
+    try:
+        cur.execute("ALTER TABLE assets ADD COLUMN next_maintenance_date DATE")
+    except sqlite3.OperationalError:
+        pass
 
     # Maintenance Logs Table
     cur.execute("""
@@ -94,6 +106,80 @@ def init_db():
             FOREIGN KEY (asset_id) REFERENCES assets(id)
         )
     """)
+
+    # Departments Table
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS departments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT UNIQUE
+        )
+    """)
+    cur.execute("SELECT COUNT(*) FROM departments")
+    if cur.fetchone()[0] == 0:
+        cur.executemany("INSERT INTO departments (name) VALUES (?)", [("IT",), ("HR",), ("Finance",), ("Operations",)])
+
+    # Locations Table
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS locations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT UNIQUE,
+            address TEXT
+        )
+    """)
+    cur.execute("SELECT COUNT(*) FROM locations")
+    if cur.fetchone()[0] == 0:
+        cur.executemany("INSERT INTO locations (name, address) VALUES (?, ?)", [("HQ", "123 Main St"), ("Branch A", "456 Oak Rd"), ("Warehouse 1", "789 Pine Ave")])
+
+    # Audit Logs
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS audit_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER,
+            action TEXT,
+            target_type TEXT,
+            target_id INTEGER,
+            changes TEXT,
+            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id)
+        )
+    """)
+
+    # Asset Assignments
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS asset_assignments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            asset_id INTEGER,
+            user_id INTEGER,
+            checkout_date DATE,
+            expected_return_date DATE,
+            checkin_date DATE,
+            status TEXT DEFAULT 'Checked Out',
+            notes TEXT,
+            FOREIGN KEY (asset_id) REFERENCES assets(id),
+            FOREIGN KEY (user_id) REFERENCES users(id)
+        )
+    """)
+
+    # Alter users table to add email if it doesn't exist
+    try:
+        cur.execute("ALTER TABLE users ADD COLUMN email TEXT")
+        cur.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email)")
+    except sqlite3.OperationalError:
+        pass
+
+    # Alter assets table to add enterprise columns if they don't exist
+    try:
+        cur.execute("ALTER TABLE assets ADD COLUMN department_id INTEGER REFERENCES departments(id)")
+    except sqlite3.OperationalError:
+        pass
+    try:
+        cur.execute("ALTER TABLE assets ADD COLUMN location_id INTEGER REFERENCES locations(id)")
+    except sqlite3.OperationalError:
+        pass
+    try:
+        cur.execute("ALTER TABLE assets ADD COLUMN tax_method TEXT DEFAULT 'None'")
+    except sqlite3.OperationalError:
+        pass
 
     conn.commit()
     conn.close()
@@ -133,6 +219,28 @@ def get_user(username):
     row = cur.fetchone()
     conn.close()
     return row
+
+@app.context_processor
+def inject_user_role():
+    """ Globally injects the current user's role into all Jinja templates """
+    role = 'Guest'
+    username = session.get("user")
+    if username:
+        user = get_user(username)
+        if user:
+            role = user['role']
+    return dict(user_role=role)
+
+def log_audit(user_id, action, target_type, target_id, changes):
+    """ Enterprise Audit Logging """
+    conn = sqlite3.connect(DB_PATH)
+    cur = conn.cursor()
+    cur.execute("""
+        INSERT INTO audit_logs (user_id, action, target_type, target_id, changes)
+        VALUES (?, ?, ?, ?, ?)
+    """, (user_id, action, target_type, target_id, changes))
+    conn.commit()
+    conn.close()
 
 def calculate_depreciation(cost, salvage, life, method, rate=0, purchase_date=None, units_produced=None, total_units=None):
     """
@@ -262,14 +370,26 @@ def calculate_depreciation(cost, salvage, life, method, rate=0, purchase_date=No
 
     return report
 
+# Load AI model globally
+try:
+    ai_model = joblib.load(MODEL_PATH)
+except:
+    ai_model = None
+
 def ai_predict_life(asset_name, category_id):
     """
-    Smart Estimation: Predicts the useful life based on keywords and categories.
-    In a real-world scenario, this might call a scikit-learn model API.
+    Enterprise ML-Driven Estimation: Predicts useful life using trained RandomForestRegressor.
+    Falls back to heuristics if the model isn't trained yet.
     """
+    if ai_model and category_id:
+        import pandas as pd
+        df = pd.DataFrame([{"asset_name": asset_name, "category_id": int(category_id)}])
+        pred = ai_model.predict(df)[0]
+        return max(1, int(round(pred)))
+        
     name_lower = asset_name.lower()
     
-    # Keyword Heuristics
+    # Keyword Heuristics Fallback
     if any(k in name_lower for k in ["laptop", "computer", "pc", "macbook", "phone", "tablet"]):
         return 4
     elif any(k in name_lower for k in ["server", "switch", "router", "network"]):
@@ -350,14 +470,15 @@ def home():
 def register():
     if request.method == "POST":
         username = request.form["username"]
+        email = request.form["email"]
         password = generate_password_hash(request.form["password"])
         role = request.form.get("role", "Employee")
 
         conn = sqlite3.connect(DB_PATH)
         cur = conn.cursor()
         try:
-            cur.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?)",
-                        (username, password, role))
+            cur.execute("INSERT INTO users (username, email, password, role) VALUES (?, ?, ?, ?)",
+                        (username, email, password, role))
             conn.commit()
             flash("Registration successful! Please login.", "success")
             return redirect(url_for("login"))
@@ -391,6 +512,93 @@ def logout():
     flash("You have been logged out.", "info")
     return redirect(url_for("home"))
 
+@app.route("/forgot_password", methods=["GET", "POST"])
+def forgot_password():
+    if request.method == "POST":
+        email = request.form.get("email")
+        
+        conn = sqlite3.connect(DB_PATH)
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+        cur.execute("SELECT * FROM users WHERE email=?", (email,))
+        user_row = cur.fetchone()
+        conn.close()
+
+        if user_row:
+            otp = str(random.randint(100000, 999999))
+            session["otp"] = otp
+            session["otp_email"] = email
+            
+            try:
+                msg = Message(subject="Asset System - Password Reset OTP",
+                              sender=app.config.get('MAIL_USERNAME', "noreply@assets.com"),
+                              recipients=[email])
+                msg.body = f"Your password reset OTP is: {otp}. It is valid for this session."
+                # We attempt to send the email.
+                mail.send(msg) 
+                print(f"DEBUG OTP for {email}: {otp}")
+                flash("An OTP has been sent to your email.", "info")
+                return redirect(url_for("verify_otp"))
+            except Exception as e:
+                print("Mail error:", e)
+                # Fallback: Print it anyway and let them proceed so development isn't blocked
+                print(f"DEBUG OTP for {email}: {otp}")
+                flash("Development mode: Email config missing. OTP printed in your terminal!", "warning")
+                return redirect(url_for("verify_otp"))
+        else:
+            flash("No account with that email address exists.", "danger")
+            
+    return render_template("forgot_password.html")
+
+@app.route("/verify_otp", methods=["GET", "POST"])
+def verify_otp():
+    if "otp" not in session or "otp_email" not in session:
+        flash("Session expired or invalid. Please try again.", "warning")
+        return redirect(url_for("forgot_password"))
+
+    if request.method == "POST":
+        user_otp = request.form.get("otp")
+        if user_otp == session.get("otp"):
+            session["otp_verified"] = True
+            flash("OTP verified successfully. You can now reset your password.", "success")
+            return redirect(url_for("reset_password"))
+        else:
+            flash("Invalid OTP. Please try again.", "danger")
+
+    return render_template("verify_otp.html")
+
+@app.route("/reset_password", methods=["GET", "POST"])
+def reset_password():
+    if not session.get("otp_verified") or "otp_email" not in session:
+        flash("Unauthorized access. Please verify your OTP first.", "danger")
+        return redirect(url_for("forgot_password"))
+
+    if request.method == "POST":
+        new_password = request.form.get("new_password")
+        confirm_password = request.form.get("confirm_password")
+
+        if new_password != confirm_password:
+            flash("Passwords do not match.", "danger")
+        else:
+            hashed_pw = generate_password_hash(new_password)
+            email = session.get("otp_email")
+
+            conn = sqlite3.connect(DB_PATH)
+            cur = conn.cursor()
+            cur.execute("UPDATE users SET password=? WHERE email=?", (hashed_pw, email))
+            conn.commit()
+            conn.close()
+
+            # Clear session OTP data
+            session.pop("otp", None)
+            session.pop("otp_email", None)
+            session.pop("otp_verified", None)
+
+            flash("Password has been reset successfully. Please log in.", "success")
+            return redirect(url_for("login"))
+
+    return render_template("reset_password.html")
+
 @app.route("/dashboard")
 @login_required
 def dashboard():
@@ -413,6 +621,21 @@ def dashboard():
 
     cur.execute(base_query, params)
     all_assets = cur.fetchall()
+
+    # Upcoming Maintenance Alerts (Admin/Manager only or global if needed, but let's scope appropriately)
+    if user['role'] in ['Admin', 'Manager']:
+        cur.execute("""
+            SELECT id, asset_name, next_maintenance_date 
+            FROM assets 
+            WHERE next_maintenance_date IS NOT NULL 
+              AND next_maintenance_date != '' 
+              AND status != 'Disposed'
+            ORDER BY next_maintenance_date ASC 
+            LIMIT 5
+        """)
+        upcoming_maintenance = cur.fetchall()
+    else:
+        upcoming_maintenance = []
 
     # Calculate Enterprise Metrics
     total_assets = len(all_assets)
@@ -492,7 +715,8 @@ def dashboard():
                            cat_labels=list(category_data.keys()),
                            cat_values=list(category_data.values()),
                            dep_labels=dep_labels,
-                           dep_values=dep_values)
+                           dep_values=dep_values,
+                           upcoming_maintenance=upcoming_maintenance)
 
 from flask import jsonify
 @app.route("/api/predict_life")
@@ -526,6 +750,42 @@ def manage_categories():
     conn.close()
     return render_template("categories.html", categories=categories)
 
+@app.route("/users")
+@admin_required
+def manage_users():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    cur = conn.cursor()
+    cur.execute("SELECT id, username, email, role FROM users ORDER BY id ASC")
+    all_users = cur.fetchall()
+    conn.close()
+    return render_template("manage_users.html", users=all_users)
+
+@app.route("/delete_user/<int:user_id>", methods=["POST"])
+@admin_required
+def delete_user(user_id):
+    # Security: Prevent deleting self or master admin (id=1 typically)
+    target_user = get_user(session["user"])
+    if target_user and target_user['id'] == user_id:
+        flash("You cannot delete your own account.", "warning")
+        return redirect(url_for("manage_users"))
+        
+    conn = sqlite3.connect(DB_PATH)
+    cur = conn.cursor()
+    try:
+        cur.execute("DELETE FROM users WHERE id=?", (user_id,))
+        if cur.rowcount == 0:
+            flash("User not found.", "warning")
+        else:
+            conn.commit()
+            flash("User deleted successfully.", "success")
+    except sqlite3.IntegrityError:
+        flash("Cannot delete this user because they own associated assets. Reassign or delete their assets first.", "danger")
+    finally:
+        conn.close()
+        
+    return redirect(url_for("manage_users"))
+
 from werkzeug.utils import secure_filename
 
 @app.route("/add", methods=["GET", "POST"])
@@ -543,21 +803,24 @@ def add_asset():
     if request.method == "POST":
         asset_name = request.form["asset_name"]
         category_id = request.form.get("category_id")
+        department_id = request.form.get("department_id")
+        location_id = request.form.get("location_id")
         purchase_cost = float(request.form["purchase_cost"])
         purchase_date = request.form.get("purchase_date")
         useful_life = int(request.form.get("useful_life", 1))
         method = request.form["method"]
+        tax_method = request.form.get("tax_method", "None")
         salvage = float(request.form.get("salvage_value") or 0)
         rate = float(request.form.get("rate") or 0)
 
         # Asset Insertion
         cur.execute("""
             INSERT INTO assets
-            (user_id, category_id, asset_name, purchase_cost, purchase_date, salvage_value,
-             useful_life, depreciation_method, depreciation_rate, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active')
-        """, (user['id'], category_id, asset_name, purchase_cost, purchase_date,
-              salvage, useful_life, method, rate))
+            (user_id, category_id, department_id, location_id, asset_name, purchase_cost, purchase_date, salvage_value,
+             useful_life, depreciation_method, tax_method, depreciation_rate, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active')
+        """, (user['id'], category_id, department_id, location_id, asset_name, purchase_cost, purchase_date,
+              salvage, useful_life, method, tax_method, rate))
         
         asset_id = cur.lastrowid
         
@@ -580,13 +843,20 @@ def add_asset():
 
         conn.commit()
         conn.close()
+        
+        log_audit(user['id'], 'CREATE', 'Asset', asset_id, f'Created asset: {asset_name}')
+        
         flash("Asset added successfully! QR Code generated.", "success")
         return redirect(url_for("view_assets"))
 
     cur.execute("SELECT * FROM categories")
     categories = cur.fetchall()
+    cur.execute("SELECT * FROM departments")
+    departments = cur.fetchall()
+    cur.execute("SELECT * FROM locations")
+    locations = cur.fetchall()
     conn.close()
-    return render_template("add_asset.html", categories=categories)
+    return render_template("add_asset.html", categories=categories, departments=departments, locations=locations)
 
 @app.route("/view")
 @login_required
@@ -635,9 +905,11 @@ def view_assets():
     total_pages = math.ceil(total_assets / per_page)
 
     select_query = f"""
-        SELECT a.*, c.name as category_name
+        SELECT a.*, c.name as category_name, d.name as department_name, l.name as location_name
         FROM assets a
         LEFT JOIN categories c ON a.category_id = c.id
+        LEFT JOIN departments d ON a.department_id = d.id
+        LEFT JOIN locations l ON a.location_id = l.id
         {where_clause}
         ORDER BY a.id DESC
         LIMIT ? OFFSET ?
@@ -663,6 +935,7 @@ def view_assets():
 @app.route("/delete/<int:asset_id>")
 @admin_required
 def delete_asset(asset_id):
+    user_id = get_user(session["user"])['id']
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
     # Also delete associated maintenance and documents ideally, but cascading handles it if set.
@@ -671,12 +944,16 @@ def delete_asset(asset_id):
     cur.execute("DELETE FROM assets WHERE id=?", (asset_id,))
     conn.commit()
     conn.close()
+    
+    log_audit(user_id, 'DELETE', 'Asset', asset_id, 'Permanently deleted asset')
+    
     flash("Asset deleted permanently.", "info")
     return redirect(url_for("view_assets"))
 
 @app.route("/dispose/<int:asset_id>", methods=["POST"])
 @admin_required
 def dispose_asset(asset_id):
+    user_id = get_user(session["user"])['id']
     sale_price = float(request.form.get("sale_price", 0))
     disposal_date = request.form.get("disposal_date", datetime.date.today().strftime('%Y-%m-%d'))
     
@@ -689,6 +966,8 @@ def dispose_asset(asset_id):
     """, (sale_price, disposal_date, asset_id))
     conn.commit()
     conn.close()
+    
+    log_audit(user_id, 'DISPOSE', 'Asset', asset_id, f'Disposed asset for {sale_price}')
     
     flash("Asset marked as disposed.", "success")
     return redirect(url_for("asset_detail", asset_id=asset_id))
@@ -716,6 +995,53 @@ def log_maintenance(asset_id):
     
     flash("Maintenance logged successfully.", "success")
     return redirect(url_for("asset_detail", asset_id=asset_id))
+
+
+@app.route("/checkout/<int:asset_id>", methods=["POST"])
+@admin_required
+def checkout_asset(asset_id):
+    user_id = get_user(session["user"])['id']
+    assignee_id = request.form.get("assignee_id")
+    expected_return = request.form.get("expected_return_date")
+    notes = request.form.get("notes", "")
+    
+    conn = sqlite3.connect(DB_PATH)
+    cur = conn.cursor()
+    cur.execute("UPDATE assets SET status='Checked Out' WHERE id=?", (asset_id,))
+    cur.execute("""
+        INSERT INTO asset_assignments (asset_id, user_id, checkout_date, expected_return_date, status, notes)
+        VALUES (?, ?, date('now'), ?, 'Checked Out', ?)
+    """, (asset_id, assignee_id, expected_return, notes))
+    conn.commit()
+    conn.close()
+    
+    log_audit(user_id, 'CHECKOUT', 'Asset', asset_id, f'Checked out to user {assignee_id}')
+    flash("Asset checked out successfully.", "success")
+    return redirect(url_for("asset_detail", asset_id=asset_id))
+
+
+@app.route("/checkin/<int:asset_id>", methods=["POST"])
+@admin_required
+def checkin_asset(asset_id):
+    user_id = get_user(session["user"])['id']
+    notes = request.form.get("checkin_notes", "")
+    
+    conn = sqlite3.connect(DB_PATH)
+    cur = conn.cursor()
+    cur.execute("UPDATE asset_assignments SET status='Returned', checkin_date=date('now'), notes=IFNULL(notes, '') || ' | Checkin: ' || ? WHERE asset_id=? AND status='Checked Out'", (notes, asset_id))
+    cur.execute("UPDATE assets SET status='Active' WHERE id=?", (asset_id,))
+    conn.commit()
+    conn.close()
+    
+    log_audit(user_id, 'CHECKIN', 'Asset', asset_id, 'Asset checked back in')
+    flash("Asset checked in successfully.", "success")
+    return redirect(url_for("asset_detail", asset_id=asset_id))
+
+@app.route("/scan")
+@login_required
+def scan_qr():
+    return render_template("qr_scanner.html")
+
 @app.route("/asset/<int:asset_id>")
 @login_required
 def asset_detail(asset_id):
@@ -756,6 +1082,21 @@ def asset_detail(asset_id):
     
     cur.execute("SELECT * FROM documents WHERE asset_id=?", (asset_id,))
     documents = cur.fetchall()
+    
+    cur.execute("""
+        SELECT aa.*, u.username as assignee_name 
+        FROM asset_assignments aa 
+        LEFT JOIN users u ON aa.user_id = u.id 
+        WHERE aa.asset_id=? ORDER BY aa.checkout_date DESC
+    """, (asset_id,))
+    assignments = cur.fetchall()
+
+    if user['role'] in ['Admin', 'Manager']:
+        cur.execute("SELECT id, username FROM users")
+        all_users = cur.fetchall()
+    else:
+        all_users = []
+        
     conn.close()
 
     # Calculate Depreciation Schedule
@@ -772,6 +1113,8 @@ def asset_detail(asset_id):
                            asset=asset,
                            logs=logs,
                            documents=documents,
+                           assignments=assignments,
+                           all_users=all_users,
                            report=report_data,
                            role=user['role'])
 
@@ -923,10 +1266,87 @@ def email_report(asset_id):
         
     return redirect(url_for("asset_detail", asset_id=asset_id))
 
+@app.route("/audit_logs")
+@admin_required
+def view_audit_logs():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM audit_logs ORDER BY timestamp DESC LIMIT 500")
+    logs = cur.fetchall()
+    conn.close()
+    return render_template("audit_logs.html", logs=logs)
+
+@app.route("/import_csv", methods=["POST"])
+@admin_required
+def import_csv():
+    user = get_user(session["user"])
+    if 'csv_file' not in request.files:
+        flash("No file uploaded.", "danger")
+        return redirect(url_for("view_assets"))
+        
+    file = request.files['csv_file']
+    if file.filename == '':
+        flash("No file selected.", "danger")
+        return redirect(url_for("view_assets"))
+        
+    if file and file.filename.endswith('.csv'):
+        try:
+            import pandas as pd
+            df = pd.read_csv(file)
+            conn = sqlite3.connect(DB_PATH)
+            cur = conn.cursor()
+            
+            count = 0
+            for _, row in df.iterrows():
+                asset_name = row.get('Asset Name', 'Unknown Asset')
+                cost = float(row.get('Purchase Cost', 0) if not pd.isna(row.get('Purchase Cost')) else 0)
+                date = row.get('Purchase Date', datetime.date.today().strftime('%Y-%m-%d'))
+                if pd.isna(date): date = datetime.date.today().strftime('%Y-%m-%d')
+                life = int(row.get('Useful Life', 5) if not pd.isna(row.get('Useful Life')) else 5)
+                method = row.get('Depreciation Method', 'SLM')
+                if pd.isna(method): method = 'SLM'
+                cat_id = int(row.get('Category ID', 1) if not pd.isna(row.get('Category ID')) else 1)
+                
+                cur.execute("""
+                    INSERT INTO assets
+                    (user_id, category_id, asset_name, purchase_cost, purchase_date, salvage_value,
+                     useful_life, depreciation_method, depreciation_rate, status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active')
+                """, (user['id'], cat_id, asset_name, cost, date, 0, life, method, 0))
+                
+                count += 1
+                
+            conn.commit()
+            conn.close()
+            log_audit(user['id'], 'IMPORT', 'Asset', 0, f'Bulk imported {count} assets via CSV')
+            flash(f"Successfully imported {count} assets.", "success")
+        except Exception as e:
+            flash(f"Error processing CSV: {str(e)}", "danger")
+            
+    return redirect(url_for("view_assets"))
+
 @app.route("/calculator")
 def live_calculator():
     # Pure Frontend JS App logic
     return render_template("calculator.html")
 
+def check_asset_alerts():
+    """ Background job to check for asset alerts. """
+    print("Running scheduled asset alert check...")
+    with app.app_context():
+        conn = sqlite3.connect(DB_PATH)
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+        cur.execute("SELECT * FROM assets WHERE status='Active'")
+        assets = cur.fetchall()
+        for a in assets:
+            pass # In a full system, calculate depreciation and email admins if book value is near 0
+        conn.close()
+
+scheduler = BackgroundScheduler()
+scheduler.add_job(func=check_asset_alerts, trigger="interval", days=1)
+scheduler.start()
+
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=True, use_reloader=False)

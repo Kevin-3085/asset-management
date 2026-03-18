@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Manage Users{% endblock %}
+
+{% block content %}
+<div class="glass-card" style="max-width: 1000px; margin: 0 auto;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+        <h2>👥 User Management (Admin)</h2>
+    </div>
+
+    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+        <thead>
+            <tr style="border-bottom: 1px solid rgba(255,255,255,0.2);">
+                <th style="padding: 15px 10px; color: #aaa;">ID</th>
+                <th style="padding: 15px 10px; color: #aaa;">Username</th>
+                <th style="padding: 15px 10px; color: #aaa;">Email</th>
+                <th style="padding: 15px 10px; color: #aaa;">Role</th>
+                <th style="padding: 15px 10px; color: #aaa;">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); transition: 0.3s;" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='transparent'">
+                <td style="padding: 15px 10px;">{{ u['id'] }}</td>
+                <td style="padding: 15px 10px; font-weight: bold;">{{ u['username'] }}</td>
+                <td style="padding: 15px 10px; opacity: 0.8;">{{ u['email'] or 'N/A' }}</td>
+                <td style="padding: 15px 10px;">
+                    <span style="padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; background: {% if u['role'] == 'Admin' %}rgba(78, 205, 196, 0.2); color: #4ecdc4;{% elif u['role'] == 'Manager' %}rgba(255, 193, 7, 0.2); color: #ffc107;{% else %}rgba(255, 255, 255, 0.1); color: white;{% endif %}">
+                        {{ u['role'] }}
+                    </span>
+                </td>
+                <td style="padding: 15px 10px;">
+                    {% if u['id'] != 1 and u['username'] != session['user'] %}
+                    <form action="/delete_user/{{ u['id'] }}" method="post" style="display: inline;" onsubmit="return confirm('WARNING: Are you sure you want to delete this user? This action cannot be undone.');">
+                        <button type="submit" style="background: rgba(255, 107, 107, 0.2); color: #ff6b6b; border: 1px solid rgba(255, 107, 107, 0.5); padding: 5px 10px; border-radius: 6px; cursor: pointer; transition: 0.2s;">Delete</button>
+                    </form>
+                    {% else %}
+                    <span style="opacity: 0.4; font-size: 12px;">Immutable</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" style="text-align: center; padding: 30px; opacity: 0.6;">No users found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<style>
+button[type="submit"]:hover {
+    background: rgba(255, 107, 107, 0.4) !important;
+}
+</style>
+{% endblock %}

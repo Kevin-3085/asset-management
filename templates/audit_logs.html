@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Audit Logs{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2>System Audit Logs <span class="badge bg-danger rounded-pill fs-6"><i class="fas fa-shield-alt"></i> Enterprise Compliance</span></h2>
+    <p class="text-muted">Tracking all financial and asset modifications for compliance purposes.</p>
+
+    <div class="card shadow-sm mt-4 border-0 rounded-4">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Log ID</th>
+                            <th>Timestamp</th>
+                            <th>User ID</th>
+                            <th>Action</th>
+                            <th>Entity Type</th>
+                            <th>Entity ID</th>
+                            <th>Changes / Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                        <tr>
+                            <td>#AL-{{ log.id }}</td>
+                            <td>{{ log.timestamp }}</td>
+                            <td>{{ log.user_id }}</td>
+                            <td>
+                                {% if log.action == 'CREATE' %}
+                                    <span class="badge bg-success">{{ log.action }}</span>
+                                {% elif log.action == 'UPDATE' %}
+                                    <span class="badge bg-warning text-dark">{{ log.action }}</span>
+                                {% elif log.action == 'DELETE' %}
+                                    <span class="badge bg-danger">{{ log.action }}</span>
+                                {% elif log.action == 'DISPOSE' %}
+                                    <span class="badge bg-dark">{{ log.action }}</span>
+                                {% elif log.action == 'IMPORT' %}
+                                    <span class="badge bg-info text-dark">{{ log.action }}</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ log.action }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ log.target_type }}</td>
+                            <td>{{ log.target_id }}</td>
+                            <td>{{ log.changes }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                <i class="fas fa-clipboard-list fa-3x mb-3 text-light"></i><br>
+                                No audit logs found in the system.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
